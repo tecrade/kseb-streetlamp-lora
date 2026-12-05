@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Smart Streetlight Monitor</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="topbar">
+  <div>
+    <h2>SMART STREETLIGHTS</h2>
+    <p>IoT Monitoring & Control System</p>
+  </div>
+
+  <div class="connection">
+    <span class="live-dot"></span>
+    <span id="connectionStatus">Connecting...</span>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- OVERVIEW -->
+
+  <section class="stats">
+
+    <div class="stat-card">
+      <span>Total Nodes</span>
+      <h1 id="totalNodes">0</h1>
+    </div>
+
+    <div class="stat-card">
+      <span>Online</span>
+      <h1 class="green" id="onlineNodes">0</h1>
+    </div>
+
+    <div class="stat-card">
+      <span>Offline</span>
+      <h1 class="red" id="offlineNodes">0</h1>
+    </div>
+
+    <div class="stat-card">
+      <span>Active Alerts</span>
+      <h1 class="orange" id="alertCount">0</h1>
+    </div>
+
+  </section>
+
+  <!-- GLOBAL CONTROL -->
+
+  <section class="panel global-control">
+
+    <div>
+      <h3>Global Streetlight Control</h3>
+      <p>Control all discovered online nodes</p>
+    </div>
+
+    <div class="buttons">
+      <button class="btn on-btn" onclick="controlAll('ON')">
+        Turn All ON
+      </button>
+
+      <button class="btn off-btn" onclick="controlAll('OFF')">
+        Turn All OFF
+      </button>
+    </div>
+
+  </section>
+
+  <!-- ALERTS -->
+
+  <section class="panel">
+
+    <div class="section-heading">
+      <h3>System Alerts</h3>
+      <span class="counter" id="alertCounter">0 Alerts</span>
+    </div>
+
+    <div id="alertsList">
+      <p class="empty">No alerts currently detected.</p>
+    </div>
+
+  </section>
+
+  <!-- NODES -->
+
+  <section class="nodes-section">
+
+    <div class="section-heading">
+      <div>
+        <h2>Streetlight Nodes</h2>
+        <p>Live sensor monitoring</p>
+      </div>
+    </div>
+
+    <div id="nodesContainer" class="nodes-grid">
+
+      <p class="empty">Waiting for TTN uplinks...</p>
+
+    </div>
+
+  </section>
+
+</main>
+
+<!-- ALERT DETAIL MODAL -->
+
+<div id="alertModal" class="modal">
+
+  <div class="modal-content">
+
+    <button class="close" onclick="closeAlert()">×</button>
+
+    <h2>Alert Details</h2>
+
+    <div id="alertDetails"></div>
+
+  </div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
