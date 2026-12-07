@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,6 +6,11 @@
 
   <title>Smart Streetlight Monitor</title>
 
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  >
   <link rel="stylesheet" href="style.css">
 </head>
 
@@ -19,7 +23,7 @@
   </div>
 
   <div class="connection">
-    <span class="live-dot"></span>
+    <span class="live-dot" id="liveDot"></span>
     <span id="connectionStatus">Connecting...</span>
   </div>
 </header>
@@ -41,7 +45,7 @@
     </div>
 
     <div class="stat-card">
-      <span>Offline</span>
+      <span>Offline / Inactive</span>
       <h1 class="red" id="offlineNodes">0</h1>
     </div>
 
@@ -49,6 +53,45 @@
       <span>Active Alerts</span>
       <h1 class="orange" id="alertCount">0</h1>
     </div>
+
+  </section>
+
+  <!-- GATEWAY STATUS -->
+
+  <section class="panel gateway-panel">
+
+    <div class="section-heading">
+      <div>
+        <h3>Gateway Status</h3>
+        <p id="gatewayIdText">Gateway: --</p>
+      </div>
+
+      <span class="status offline" id="gatewayStatusBadge">CHECKING</span>
+    </div>
+
+    <div class="gateway-metrics">
+      <div class="metric">
+        <span>Temperature</span>
+        <strong id="gatewayTemp">--</strong>
+      </div>
+
+      <div class="metric">
+        <span>Protocol</span>
+        <strong id="gatewayProtocol">--</strong>
+      </div>
+
+      <div class="metric">
+        <span>Uplinks / Downlinks</span>
+        <strong id="gatewayTraffic">0 / 0</strong>
+      </div>
+
+      <div class="metric">
+        <span>Last Status</span>
+        <strong id="gatewayLastStatus">--</strong>
+      </div>
+    </div>
+
+    <p class="gateway-note" id="gatewayNote"></p>
 
   </section>
 
@@ -78,7 +121,7 @@
   <section class="panel">
 
     <div class="section-heading">
-      <h3>System Alerts</h3>
+      <h3>System Alerts & Warnings</h3>
       <span class="counter" id="alertCounter">0 Alerts</span>
     </div>
 
@@ -88,20 +131,50 @@
 
   </section>
 
+  <!-- INACTIVE NODES -->
+
+  <section class="panel">
+
+    <div class="section-heading">
+      <div>
+        <h3>Inactive / Disconnected Nodes</h3>
+        <p>Linked application nodes that are offline or have never connected</p>
+      </div>
+      <span class="counter red-text" id="inactiveCounter">0 Inactive</span>
+    </div>
+
+    <div id="inactiveNodesList">
+      <p class="empty">All linked nodes are currently active.</p>
+    </div>
+
+  </section>
+
   <!-- NODES -->
 
   <section class="nodes-section">
 
-    <div class="section-heading">
+    <div class="section-heading nodes-heading">
       <div>
         <h2>Streetlight Nodes</h2>
-        <p>Live sensor monitoring</p>
+        <p>All nodes linked to application & live sensor monitoring</p>
+      </div>
+
+      <div class="filter-tabs" id="nodeFilterTabs">
+        <button class="filter-btn active" data-filter="all" onclick="setNodeFilter('all')">
+          All
+        </button>
+        <button class="filter-btn" data-filter="online" onclick="setNodeFilter('online')">
+          Online
+        </button>
+        <button class="filter-btn" data-filter="inactive" onclick="setNodeFilter('inactive')">
+          Inactive
+        </button>
       </div>
     </div>
 
     <div id="nodesContainer" class="nodes-grid">
 
-      <p class="empty">Waiting for TTN uplinks...</p>
+      <p class="empty">Waiting for TTN application devices...</p>
 
     </div>
 
@@ -125,6 +198,106 @@
 
 </div>
 
+<!-- NODE LOCATION & MAP MODAL -->
+
+<div id="locationModal" class="modal">
+
+  <div class="modal-content modal-map">
+
+    <button class="close" onclick="closeLocationModal()">×</button>
+
+    <div class="map-modal-header">
+      <div>
+        <h2 id="locationModalTitle">Node Location</h2>
+        <p id="locationModalSubtitle" class="modal-subtitle"></p>
+      </div>
+      <div class="map-header-actions">
+        <button
+          id="toggleEditLocationBtn"
+          class="btn secondary-btn"
+          onclick="toggleLocationEditor()">
+          Edit Location
+        </button>
+      </div>
+    </div>
+
+    <div id="locationStatusBanner" class="location-banner"></div>
+
+    <div id="mapWrapper" class="map-wrapper">
+      <div id="nodeMap" class="node-map"></div>
+      <div id="mapFallback" class="map-fallback" style="display:none;"></div>
+    </div>
+
+    <!-- REAL-TIME DEVICE TRACKING & REDIRECTION BAR -->
+    <div id="redirectionBar" class="redirection-bar" style="display:none;">
+      <div class="tracking-info">
+        <div>
+          <strong>Live Device Tracking</strong>
+          <span id="liveTrackingStatus" class="tracking-status">Waiting for GPS...</span>
+        </div>
+        <div id="distanceDisplay" class="distance-pill">Distance: --</div>
+      </div>
+
+      <div class="redirection-actions">
+        <button class="btn secondary-btn" onclick="fitMapToLocations()">
+          Fit Node &amp; Device
+        </button>
+        <button
+          id="liveTrackToggleBtn"
+          class="btn info-btn"
+          onclick="toggleLiveTracking()">
+          Start Live Update
+        </button>
+        <button
+          class="btn on-btn"
+          onclick="redirectToMaps()">
+          Redirect to Maps
+        </button>
+      </div>
+    </div>
+
+    <!-- CONFIGURE / EDIT LOCATION FORM -->
+    <form id="locationForm" class="location-form" onsubmit="saveNodeLocation(event)" style="display:none;">
+      <h4>Configure / Edit Node Coordinates</h4>
+      <p class="form-hint">
+        Enter coordinates manually, click on the map to pick a point, or use your current device GPS location.
+      </p>
+
+      <div class="coord-inputs">
+        <label>
+          <span>Latitude</span>
+          <input type="number" id="inputLat" step="any" min="-90" max="90" required placeholder="e.g. 10.015860">
+        </label>
+        <label>
+          <span>Longitude</span>
+          <input type="number" id="inputLng" step="any" min="-180" max="180" required placeholder="e.g. 76.341867">
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn info-btn" onclick="useCurrentDeviceLocation()">
+          Use Current Device Location
+        </button>
+        <button type="submit" class="btn on-btn">
+          Save Location
+        </button>
+        <button
+          type="button"
+          id="cancelEditLocationBtn"
+          class="btn secondary-btn"
+          onclick="cancelLocationEdit()">
+          Cancel
+        </button>
+      </div>
+    </form>
+
+  </div>
+
+</div>
+
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  crossorigin=""></script>
 <script src="/socket.io/socket.io.js"></script>
 <script src="app.js"></script>
 

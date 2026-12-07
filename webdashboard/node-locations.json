@@ -1,0 +1,14 @@
+{
+  "ra08h-node-one": {
+    "nodeId": "ra08h-node-one",
+    "lat": 10.823179,
+    "lng": 76.647206,
+    "updatedAt": "2026-12-07T12:38:05.191Z"
+  },
+  "ra08h-node-two": {
+    "nodeId": "ra08h-node-two",
+    "lat": 10.821752,
+    "lng": 76.643167,
+    "updatedAt": "2026-12-07T12:38:36.105Z"
+  }
+}
