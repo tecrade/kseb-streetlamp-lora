@@ -21,25 +21,27 @@ hp_BH1750 bh1750;
 Preferences prefs;
 
 // VERIFIED TARGET INDUSTRIAL NETWORK CREDENTIALS
-const char* TARGET_DEVEUI = "70B3D57ED0079C17";
+const char* TARGET_DEVEUI = "70B3D57ED0079C36";
 const char* TARGET_APPEUI = "0000000000000000";
-const char* TARGET_APPKEY = "A82B8E45A40497999D4981DADA52C5C7";
+const char* TARGET_APPKEY = "064D30E5977AE829F9A933A1AC579F80";
 
 bool relayState = false;
 float baselineTiltDeg = 0.0;
 bool mpuReady = false;
 
 // Bulb is wired to NC (Normally Closed):
-// - Bulb ON  -> Relay coil OFF -> D23 set to INPUT (Hi-Z / floating)
-// - Bulb OFF -> Relay coil ON  -> D23 set to OUTPUT LOW (energizes coil)
+// - Bulb ON  -> Relay coil OFF -> pinMode(RELAY_PIN, INPUT) (disconnects pin)
+// - Bulb OFF -> Relay coil ON  -> pinMode(RELAY_PIN, OUTPUT); digitalWrite(RELAY_PIN, LOW);
 void setRelay(bool turnOn, bool saveToFlash = true) {
   relayState = turnOn;
   bool energizeRelay = !turnOn;
 
   if (energizeRelay) {
+    // Turn Relay Coil ON (pull pin to GND -> opens NC contact -> Bulb OFF)
     pinMode(RELAY_PIN, OUTPUT);
     digitalWrite(RELAY_PIN, LOW);
   } else {
+    // Turn Relay Coil OFF (disconnect pin -> closes NC contact -> Bulb ON)
     pinMode(RELAY_PIN, INPUT);
   }
 
@@ -254,17 +256,15 @@ bool sendTelemetryAndCheckDownlink() {
 }
 
 void setup() {
+  // Start with the bulb OFF immediately (energize relay coil via OUTPUT LOW)
+  setRelay(false, false);
+
   Serial.begin(115200);
   delay(1000);
 
   prefs.begin("streetlight", false);
-  bool savedState = prefs.getBool("lampOn", false);
-
-  // 1-second hardware self-test on boot to verify NC relay wiring on D23
-  Serial.println(F("Testing NC Relay Hardware on D23..."));
-  setRelay(true, false);
-  delay(1000);
-  setRelay(savedState, false);
+  prefs.putBool("lampOn", false);
+  setRelay(false, false);
 
   // Init I2C
   Wire.begin(21, 22);
